@@ -1,0 +1,976 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoFlow AI вЂ” Intelligent Business Automation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,700;1,800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:      #050A0E;
+      --surf1:   rgba(255,255,255,0.03);
+      --surf2:   rgba(255,255,255,0.06);
+      --green:   #00FF88;
+      --purple:  #8B5CF6;
+      --blue:    #38BDF8;
+      --txt:     #F0FDF4;
+      --muted:   #94A3B8;
+      --border:  rgba(255,255,255,0.08);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--txt);
+      overflow-x: hidden;
+    }
+
+    h1,h2,h3,h4,h5 { font-family: 'Barlow Condensed', sans-serif; }
+
+    /* в”Ђв”Ђ Noise grain overlay в”Ђв”Ђ */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      opacity: 0.025;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* в”Ђв”Ђ Floating orbs в”Ђв”Ђ */
+    .orbs { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .orb  { position: absolute; border-radius: 50%; filter: blur(130px); }
+    .orb1 { width:700px;height:700px;background:var(--green);opacity:.07;top:-280px;left:-200px;animation:drift 22s ease-in-out infinite; }
+    .orb2 { width:550px;height:550px;background:var(--purple);opacity:.08;top:35%;right:-180px;animation:drift 18s ease-in-out infinite reverse;animation-delay:-6s; }
+    .orb3 { width:450px;height:450px;background:var(--blue);opacity:.06;bottom:5%;left:25%;animation:drift 25s ease-in-out infinite;animation-delay:-12s; }
+
+    @keyframes drift {
+      0%,100% { transform: translate(0,0) scale(1); }
+      33%      { transform: translate(40px,-50px) scale(1.06); }
+      66%      { transform: translate(-30px,35px) scale(.94); }
+    }
+
+    /* в”Ђв”Ђ Grid lines в”Ђв”Ђ */
+    .gridlines {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        linear-gradient(rgba(0,255,136,.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,255,136,.025) 1px, transparent 1px);
+      background-size: 64px 64px;
+    }
+
+    /* в”Ђв”Ђ Layout helpers в”Ђв”Ђ */
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+    section { position: relative; z-index: 1; }
+
+    /* в”Ђв”Ђ Glass surfaces в”Ђв”Ђ */
+    .glass  { background: var(--surf1); border: 1px solid var(--border); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+    .glass2 { background: var(--surf2); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(32px); -webkit-backdrop-filter: blur(32px); }
+
+    /* в”Ђв”Ђ Navigation в”Ђв”Ђ */
+    #nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+      padding: 18px 0;
+      transition: background .35s ease, box-shadow .35s ease;
+    }
+    #nav.stuck {
+      background: rgba(5,10,14,.92);
+      backdrop-filter: blur(20px);
+      box-shadow: 0 1px 0 rgba(255,255,255,.05);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; }
+    .nav-logo  { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .logo-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: var(--green);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .logo-text { font-family:'Barlow Condensed',sans-serif; font-weight:800; font-size:1.1rem; letter-spacing:-.02em; color:var(--txt); }
+    .logo-text span { color: var(--green); }
+    .nav-links { display: flex; align-items: center; gap: 36px; }
+    .nav-links a {
+      font-size:.875rem; font-weight:500; color:var(--muted); text-decoration:none;
+      transition: color .2s ease;
+    }
+    .nav-links a:hover { color: var(--txt); }
+    .nav-actions { display: flex; align-items: center; gap: 12px; }
+
+    /* в”Ђв”Ђ Buttons в”Ђв”Ђ */
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 12px 26px; border-radius: 9px;
+      background: var(--green); color: #050A0E;
+      font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: .875rem;
+      letter-spacing: .02em; text-decoration: none; border: none; cursor: pointer;
+      transition: box-shadow .25s ease, transform .2s ease;
+      white-space: nowrap;
+    }
+    .btn-primary:hover {
+      box-shadow: 0 0 48px rgba(0,255,136,.4), 0 4px 24px rgba(0,255,136,.2);
+      transform: translateY(-2px);
+    }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+
+    .btn-outline {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 11px 26px; border-radius: 9px;
+      background: transparent; color: var(--txt);
+      font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: .875rem;
+      letter-spacing: .02em; text-decoration: none;
+      border: 1px solid var(--border); cursor: pointer;
+      transition: border-color .2s ease, background .2s ease;
+      white-space: nowrap;
+    }
+    .btn-outline:hover { border-color: rgba(255,255,255,.24); background: rgba(255,255,255,.04); }
+    .btn-outline:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+
+    /* в”Ђв”Ђ Badges в”Ђв”Ђ */
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 100px;
+      background: rgba(0,255,136,.08); border: 1px solid rgba(0,255,136,.2);
+      font-family: 'Syne',sans-serif; font-weight: 700; font-size: .72rem;
+      letter-spacing: .1em; text-transform: uppercase; color: var(--green);
+    }
+    .badge-dot { width:6px;height:6px;border-radius:50%;background:var(--green);animation:livepulse 2s ease infinite; }
+    @keyframes livepulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
+
+    /* в”Ђв”Ђ Hero в”Ђв”Ђ */
+    .hero { padding: 160px 0 96px; }
+    .hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
+    .hero-headline {
+      font-size: clamp(4.5rem, 10vw, 10rem);
+      font-weight: 900; line-height: 0.95; letter-spacing: -.02em;
+    }
+    .hero-sub { font-size: 1.1rem; line-height: 1.75; color: var(--muted); max-width: 440px; margin-top: 20px; }
+    .hero-ctas { display: flex; gap: 14px; margin-top: 36px; flex-wrap: wrap; }
+    .hero-proof { display: flex; align-items: center; gap: 14px; margin-top: 40px; }
+    .avatars { display: flex; }
+    .avatar { width:36px;height:36px;border-radius:50%;border:2px solid var(--bg);overflow:hidden; }
+    .avatar + .avatar { margin-left: -10px; }
+    .proof-text { font-size: .8rem; color: var(--muted); }
+    .proof-text strong { color: var(--txt); }
+    .stars { color: #F59E0B; font-size: .72rem; letter-spacing: 1px; }
+
+    /* в”Ђв”Ђ Dashboard mockup в”Ђв”Ђ */
+    .mockup {
+      background: rgba(5,10,14,.85);
+      border: 1px solid rgba(0,255,136,.14);
+      border-radius: 18px; overflow: hidden;
+      box-shadow:
+        0 0 0 1px rgba(0,255,136,.05),
+        0 48px 96px rgba(0,0,0,.65),
+        0 0 100px rgba(0,255,136,.04);
+    }
+    .mockup-bar {
+      background: rgba(255,255,255,.035);
+      border-bottom: 1px solid rgba(255,255,255,.055);
+      padding: 13px 16px; display: flex; align-items: center; gap: 7px;
+    }
+    .wdot { width:10px;height:10px;border-radius:50%; }
+    .mockup-content { padding: 18px; }
+    .stat-mini { background:var(--surf1);border:1px solid var(--border);border-radius:12px;padding:12px 14px; }
+    .stat-mini-val { font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1.1rem; }
+    .stat-mini-lbl { font-size:.68rem;color:var(--muted);margin-bottom:3px; }
+    .stat-mini-change { font-size:.68rem;color:#22C55E;margin-top:2px; }
+
+    .wf-bar-track { background:rgba(255,255,255,.06);border-radius:2px;height:4px;margin-top:4px; }
+    .wf-bar-fill  { height:4px;border-radius:2px; }
+
+    .log-line { font-size:.7rem;font-family:'DM Mono','Courier New',monospace; }
+
+    /* в”Ђв”Ђ Live dot в”Ђв”Ђ */
+    .live-dot { width:7px;height:7px;border-radius:50%;background:var(--green);animation:livebeat 2s ease infinite; }
+    @keyframes livebeat {
+      0%,100%{box-shadow:0 0 0 0 rgba(0,255,136,.5)}
+      50%{box-shadow:0 0 0 6px rgba(0,255,136,0)}
+    }
+
+    /* в”Ђв”Ђ Reveal animations в”Ђв”Ђ */
+    .reveal {
+      opacity: 0; transform: translateY(28px);
+      transition: opacity .7s ease, transform .7s ease;
+    }
+    .reveal.on { opacity: 1; transform: translateY(0); }
+    .d1 { transition-delay: .08s; }
+    .d2 { transition-delay: .16s; }
+    .d3 { transition-delay: .24s; }
+    .d4 { transition-delay: .32s; }
+
+    /* в”Ђв”Ђ Section label в”Ђв”Ђ */
+    .sec-label {
+      font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.7rem;
+      letter-spacing:.14em;text-transform:uppercase;color:var(--green);
+    }
+
+    /* в”Ђв”Ђ Logo strip в”Ђв”Ђ */
+    .strip { padding: 40px 0; border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+    .strip-row { display:flex;gap:52px;align-items:center;justify-content:center;flex-wrap:wrap; }
+    .strip-item { font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1rem;color:rgba(255,255,255,.18);letter-spacing:.04em; transition:color .3s ease; }
+    .strip-item:hover { color: rgba(255,255,255,.45); }
+
+    /* в”Ђв”Ђ Service cards в”Ђв”Ђ */
+    .services-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .svc-card {
+      border-radius: 20px; padding: 28px;
+      position: relative; overflow: hidden;
+      transition: border-color .3s ease, transform .3s ease, box-shadow .3s ease;
+      cursor: default;
+    }
+    .svc-card::before {
+      content:''; position:absolute; inset:0;
+      background: radial-gradient(circle at var(--mx,50%) var(--my,50%), rgba(0,255,136,.07), transparent 55%);
+      opacity:0; transition:opacity .3s ease;
+    }
+    .svc-card:hover::before  { opacity:1; }
+    .svc-card:hover { border-color:rgba(0,255,136,.22); transform:translateY(-5px); box-shadow:0 24px 64px rgba(0,0,0,.45); }
+    .svc-icon { width:48px;height:48px;border-radius:13px;display:flex;align-items:center;justify-content:center;margin-bottom:20px; }
+    .svc-tag { display:inline-block;font-size:.68rem;padding:3px 9px;border-radius:5px; }
+
+    /* в”Ђв”Ђ Steps в”Ђв”Ђ */
+    .steps-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 40px; }
+    .step-num-ring {
+      width:70px;height:70px;border-radius:50%;margin:0 auto 24px;
+      display:flex;align-items:center;justify-content:center;
+      font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:1.6rem;
+    }
+
+    /* в”Ђв”Ђ Stats в”Ђв”Ђ */
+    .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; }
+    .stat-card { border-radius: 20px; padding: 36px 28px; text-align: center; }
+    .stat-val {
+      font-family:'Barlow Condensed',sans-serif;font-weight:900;
+      font-size:clamp(3.5rem,6vw,5.5rem);color:var(--green);line-height:1;margin-bottom:10px;
+    }
+    .stat-lbl { font-size:.875rem; color:var(--muted); line-height:1.5; }
+
+    /* в”Ђв”Ђ Testimonials в”Ђв”Ђ */
+    .testi-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:18px; }
+    .testi-card {
+      border-radius:20px;padding:28px;
+      transition: border-color .3s ease, transform .3s ease;
+    }
+    .testi-card:hover { border-color:rgba(139,92,246,.3); transform:translateY(-5px); }
+    .testi-quote { font-size:.9rem;line-height:1.75;color:var(--muted);margin-bottom:22px; }
+
+    /* в”Ђв”Ђ Pricing в”Ђв”Ђ */
+    .pricing-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:18px; }
+    .price-card {
+      border-radius:20px;padding:34px 30px;
+      transition: transform .3s ease, box-shadow .3s ease;
+    }
+    .price-card:hover { transform:translateY(-6px); }
+    .price-featured {
+      background:linear-gradient(145deg,rgba(0,255,136,.06),rgba(139,92,246,.05));
+      border-color:rgba(0,255,136,.28) !important;
+      box-shadow:0 0 60px rgba(0,255,136,.07);
+    }
+    .price-featured:hover { box-shadow:0 24px 64px rgba(0,255,136,.12); }
+    .price-amount { font-size:3.8rem;font-weight:900;line-height:1; }
+    .check-row { display:flex;align-items:center;gap:11px;margin-bottom:12px; }
+    .check-icon {
+      width:20px;height:20px;border-radius:50%;
+      background:rgba(0,255,136,.1);
+      display:flex;align-items:center;justify-content:center;flex-shrink:0;
+    }
+    .check-icon.pur { background:rgba(139,92,246,.1); }
+
+    /* в”Ђв”Ђ CTA section в”Ђв”Ђ */
+    .cta-section {
+      padding: 120px 0;
+      background:
+        radial-gradient(ellipse at 20% 60%, rgba(0,255,136,.07) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 40%, rgba(139,92,246,.07) 0%, transparent 50%);
+    }
+
+    /* в”Ђв”Ђ Footer в”Ђв”Ђ */
+    footer { border-top: 1px solid var(--border); padding: 72px 0 40px; }
+    .footer-grid { display:grid;grid-template-columns:2fr 1fr 1fr 1.5fr;gap:48px;margin-bottom:56px; }
+    .footer-heading { font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:18px; }
+    footer a { display:block;font-size:.875rem;color:var(--muted);text-decoration:none;margin-bottom:11px;transition:color .2s ease; }
+    footer a:hover { color:var(--txt); }
+    .newsletter-row { display:flex;gap:8px; }
+    .newsletter-input {
+      flex:1;padding:10px 14px;border-radius:8px;border:1px solid var(--border);
+      background:rgba(255,255,255,.04);color:var(--txt);font-size:.875rem;outline:none;
+      transition:border-color .2s ease;
+    }
+    .newsletter-input:focus { border-color:rgba(0,255,136,.35); }
+    .footer-bottom { display:flex;align-items:center;justify-content:space-between;padding-top:32px;border-top:1px solid var(--border); }
+    .footer-links { display:flex;gap:24px; }
+    .footer-links a { margin:0; font-size:.8rem; }
+
+    /* в”Ђв”Ђ Typing cursor в”Ђв”Ђ */
+    .cursor { display:inline-block;width:3px;height:.85em;background:var(--green);margin-left:3px;vertical-align:middle;animation:blink 1s step-end infinite; }
+    @keyframes blink { 0%,100%{opacity:1}50%{opacity:0} }
+
+    /* в”Ђв”Ђ Scrollbar в”Ђв”Ђ */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: rgba(0,255,136,.3); border-radius: 2px; }
+
+    /* в”Ђв”Ђ Responsive в”Ђв”Ђ */
+    @media (max-width: 1024px) {
+      .hero-grid { grid-template-columns:1fr; }
+      .services-grid { grid-template-columns:repeat(2,1fr); }
+      .stats-grid { grid-template-columns:repeat(2,1fr); }
+      .footer-grid { grid-template-columns:1fr 1fr; }
+    }
+    @media (max-width: 768px) {
+      .hero { padding:120px 0 64px; }
+      .nav-links { display:none; }
+      .services-grid,.steps-grid,.testi-grid,.pricing-grid { grid-template-columns:1fr; }
+      .stats-grid { grid-template-columns:repeat(2,1fr); }
+      .footer-grid { grid-template-columns:1fr; }
+      .footer-bottom { flex-direction:column;gap:16px;text-align:center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Background layers -->
+<div class="orbs"><div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div></div>
+<div class="gridlines"></div>
+
+<!-- в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ
+     NAVIGATION
+в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ -->
+<nav id="nav">
+  <div class="container nav-inner">
+    <a href="#" class="nav-logo">
+      <div class="logo-mark">
+        <svg width="17" height="17" viewBox="0 0 17 17" fill="none">
+          <path d="M2.5 8.5L6.5 12.5L14.5 4.5" stroke="#050A0E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <span class="logo-text">AutoFlow<span> AI</span></span>
+    </a>
+
+    <nav class="nav-links">
+      <a href="#services">Services</a>
+      <a href="#process">Process</a>
+      <a href="#results">Results</a>
+      <a href="#pricing">Pricing</a>
+    </nav>
+
+    <div class="nav-actions">
+      <a href="#" class="btn-outline" style="padding:9px 20px;font-size:.8rem">Log in</a>
+      <a href="#" class="btn-primary" style="padding:9px 20px;font-size:.8rem">Get started в†’</a>
+    </div>
+  </div>
+</nav>
+
+<!-- в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ
+     HERO
+в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-grid">
+
+      <!-- Left column -->
+      <div>
+        <div class="badge reveal">
+          <span class="badge-dot"></span>
+          Powered by GPT-4o &amp; Claude 3.5
+        </div>
+
+        <h1 class="hero-headline reveal d1" style="margin-top:24px">
+          Stop working.<br>
+          Let AI<br>
+          <span style="color:var(--green)" id="typed-word"></span><span class="cursor"></span>
+        </h1>
+
+        <p class="hero-sub reveal d2">
+          We build custom AI automation systems that run your repetitive workflows 24/7 вЂ” freeing your team to focus on what actually grows the business.
+        </p>
+
+        <div class="hero-ctas reveal d3">
+          <a href="#" class="btn-primary">Book a free strategy call</a>
+          <a href="#" class="btn-outline" style="display:inline-flex;align-items:center;gap:8px">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.4"/><path d="M6.5 5.5l4.5 2.5-4.5 2.5V5.5z" fill="currentColor"/></svg>
+            Watch demo
+          </a>
+        </div>
+
+        <div class="hero-proof reveal d4">
+          <div class="avatars">
+            <img class="avatar" src="https://placehold.co/36x36/0f2018/00FF88?text=A" alt="">
+            <img class="avatar" src="https://placehold.co/36x36/1a1030/8B5CF6?text=B" alt="">
+            <img class="avatar" src="https://placehold.co/36x36/0a1a24/38BDF8?text=C" alt="">
+            <img class="avatar" src="https://placehold.co/36x36/0f2018/00FF88?text=D" alt="">
+          </div>
+          <div>
+            <div class="stars">в…в…в…в…в…</div>
+            <p class="proof-text" style="margin-top:3px"><strong>143 businesses</strong> automated this month</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right column: dashboard mockup -->
+      <div class="reveal d2">
+        <div class="mockup">
+          <!-- Window bar -->
+          <div class="mockup-bar">
+            <div class="wdot" style="background:#FF5F56"></div>
+            <div class="wdot" style="background:#FFBD2E"></div>
+            <div class="wdot" style="background:#27C93F"></div>
+            <span style="margin-left:12px;font-size:.72rem;color:var(--muted)">AutoFlow Dashboard</span>
+            <div style="margin-left:auto;display:flex;align-items:center;gap:6px">
+              <div class="live-dot"></div>
+              <span style="font-size:.72rem;color:var(--green)">Live</span>
+            </div>
+          </div>
+
+          <div class="mockup-content">
+            <!-- Metric row -->
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px">
+              <div class="stat-mini">
+                <div class="stat-mini-lbl">Tasks Done</div>
+                <div class="stat-mini-val" style="color:var(--green)">12,847</div>
+                <div class="stat-mini-change">в†‘ 24% this week</div>
+              </div>
+              <div class="stat-mini">
+                <div class="stat-mini-lbl">Hours Saved</div>
+                <div class="stat-mini-val">3,241</div>
+                <div class="stat-mini-change">в†‘ 18% this week</div>
+              </div>
+              <div class="stat-mini">
+                <div class="stat-mini-lbl">Revenue Gen.</div>
+                <div class="stat-mini-val" style="color:var(--purple)">$84k</div>
+                <div class="stat-mini-change">в†‘ 31% this week</div>
+              </div>
+            </div>
+
+            <!-- Active workflows -->
+            <div class="glass" style="border-radius:12px;padding:14px;margin-bottom:10px">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+                <span style="font-size:.68rem;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">Active Workflows</span>
+                <span style="font-size:.68rem;color:var(--green)">6 running</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+                    <div class="live-dot" style="width:5px;height:5px;flex-shrink:0"></div>
+                    <div style="display:flex;justify-content:space-between;width:100%">
+                      <span style="font-size:.72rem">Lead qualification</span>
+                      <span style="font-size:.68rem;color:var(--muted)">94%</span>
+                    </div>
+                  </div>
+                  <div class="wf-bar-track"><div class="wf-bar-fill" style="background:var(--green);width:94%;animation:fillbar 2s ease forwards"></div></div>
+                </div>
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+                    <div style="width:5px;height:5px;border-radius:50%;background:var(--purple);flex-shrink:0"></div>
+                    <div style="display:flex;justify-content:space-between;width:100%">
+                      <span style="font-size:.72rem">Invoice processing</span>
+                      <span style="font-size:.68rem;color:var(--muted)">67%</span>
+                    </div>
+                  </div>
+                  <div class="wf-bar-track"><div class="wf-bar-fill" style="background:var(--purple);width:67%;animation:fillbar 2.4s ease forwards"></div></div>
+                </div>
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+                    <div style="width:5px;height:5px;border-radius:50%;background:var(--blue);flex-shrink:0"></div>
+                    <div style="display:flex;justify-content:space-between;width:100%">
+                      <span style="font-size:.72rem">Support triage</span>
+                      <span style="font-size:.68rem;color:var(--muted)">82%</span>
+                    </div>
+                  </div>
+                  <div class="wf-bar-track"><div class="wf-bar-fill" style="background:var(--blue);width:82%;animation:fillbar 2.2s ease forwards"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- AI log -->
+            <div class="glass" style="border-radius:12px;padding:14px">
+              <div style="font-size:.68rem;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px">AI Activity Log</div>
+              <div style="display:flex;flex-direction:column;gap:5px">
+                <div class="log-line" style="color:#22C55E">вњ“ Lead "sarah@acme.com" qualified в†’ CRM updated</div>
+                <div class="log-line" style="color:var(--blue)">вљЎ Invoice INV-2847 extracted in 1.2s</div>
+                <div class="log-line" style="color:var(--muted)">в†’ Ticket #4821 routed to billing team</div>
+                <div class="log-line" style="color:rgba(0,255,136,.6)">вџі Processing new inquiry<span style="animation:blink 1s step-end infinite">_</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<style>
+@keyframes fillbar { from{width:0} }
+</style>
+
+<!-- в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ
+     LOGO STRIP
+в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ -->
+<div class="strip" style="position:relative;z-index:1">
+  <div class="container">
+    <p class="reveal" style="text-align:center;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:.68rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:28px">Trusted by teams at</p>
+    <div class="strip-row reveal d1">
+      <div class="strip-item">Shopify</div>
+      <div class="strip-item">Salesforce</div>
+      <div class="strip-item">HubSpot</div>
+      <div class="strip-item">Notion</div>
+      <div class="strip-item">Stripe</div>
+      <div class="strip-item">Intercom</div>
+      <div class="strip-item">Webflow</div>
+    </div>
+  </div>
+</div>
+
+<!-- в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ
+     SERVICES
+в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ -->
+<section id="services" style="padding:100px 0">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:64px">
+      <p class="sec-label reveal">What we automate</p>
+      <h2 class="reveal d1" style="font-size:clamp(3rem,6vw,5.5rem);font-weight:900;letter-spacing:-.01em;line-height:1.1;margin-top:14px">
+        Everything that eats your time.<br><span style="color:var(--green)">We automate all of it.</span>
+      </h2>
+      <p class="reveal d2" style="font-size:1rem;color:var(--muted);max-width:520px;margin:18px auto 0;line-height:1.75">
+        From lead gen to invoice processing вЂ” our AI systems run quietly in the background, 24 hours a day, so nothing slips through the cracks.
+      </p>
+    </div>
+
+    <div class="services-grid">
+
+      <!-- 1 -->
+      <div class="svc-card glass reveal" id="svc1">
+        <div class="svc-icon" style="background:rgba(0,255,136,.1)">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M11 2L14.09 8.26L21 9.27L16 14.14L17.18 21.02L11 17.77L4.82 21.02L6 14.14L1 9.27L7.91 8.26L11 2Z" stroke="var(--green)" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </div>
+        <h3 style="font-size:1.35rem;font-weight:800;margin-bottom:9px;letter-spacing:-.01em">Lead Generation &amp; Qualification</h3>
+        <p style="font-size:.875rem;color:var(--muted);line-height:1.75">AI scrapes, scores, and routes inbound leads directly to your CRM вЂ” no manual prospecting.</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:18px">
+          <span class="svc-tag" style="background:rgba(0,255,136,.07);color:var(--green);border:1px solid rgba(0,255,136,.15)">HubSpot</span>
+          <span class="svc-tag" style="background:rgba(0,255,136,.07);color:var(--green);border:1px solid rgba(0,255,136,.15)">Salesforce</span>
+          <span class="svc-tag" style="background:rgba(0,255,136,.07);color:var(--green);border:1px solid rgba(0,255,136,.15)">Apollo</span>
+        </div>
+      </div>
+
+      <!-- 2 -->
+      <div class="svc-card glass reveal d1" id="svc2">
+        <div class="svc-icon" style="background:rgba(139,92,246,.1)">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><rect x="2" y="3" width="18" height="14" rx="3" stroke="var(--purple)" stroke-width="1.8"/><path d="M7 8h8M7 12h5" stroke="var(--purple)" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+        <h3 style="font-size:1.35rem;font-weight:800;margin-bottom:9px;letter-spacing:-.01em">AI Customer Support</h3>
+        <p style="font-size:.875rem;color:var(--muted);line-height:1.75">Deploy an AI agent that resolves 80% of support tickets instantly, escalates only when needed.</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:18px">
+          <span class="svc-tag" style="background:rgba(139,92,246,.07);color:var(--purple);border:1px solid rgba(139,92,246,.2)">Intercom</span>
+          <span class="svc-tag" style="background:rgba(139,92,246,.07);color:var(--purple);border:1px solid rgba(139,92,246,.2)">Zendesk</span>
+          <span class="svc-tag" style="background:rgba(139,92,246,.07);color:var(--purple);border:1px solid rgba(139,92,246,.2)">Slack</span>
+        </div>
+      </div>
+
+      <!-- 3 -->
+      <div class="svc-card glass reveal d2" id="svc3">
+        <div class="svc-icon" style="background:rgba(56,189,248,.1)">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M4 6h14M4 11h9M4 16h6" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round"/><circle cx="17" cy="15" r="3.5" stroke="var(--blue)" stroke-width="1.8"/><path d="M19.5 17.5l2 2" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+        <h3 style="font-size:1.35rem;font-weight:800;margin-bottom:9px;letter-spacing:-.01em">Document &amp; Data Extraction</h3>
+        <p style="font-size:.875rem;color:var(--muted);line-height:1.75">Extract and structure data from PDFs, emails, and forms into your systems вЂ” zero manual entry.</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:18px">
+          <span class="svc-tag" style="background:rgba(56,189,248,.07);color:var(--blue);border:1px solid rgba(56,189,248,.2)">Google Drive</span>
+          <span class="svc-tag" style="background:rgba(56,189,248,.07);color:var(--blue);border:1px solid rgba(56,189,248,.2)">Notion</span>
+          <span class="svc-tag" style="background:rgba(56,189,248,.07);color:var(--blue);border:1px solid rgba(56,189,248,.2)">Airtable</span>
+        </div>
+      </div>
+
+      <!-- 4 -->
+      <div class="svc-card glass reveal d1">
+        <div class="svc-icon" style="background:rgba(0,255,136,.1)">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M2 12s3.5-7 9-7 9 7 9 7-3.5 7-9 7-9-7-9-7Z" stroke="var(--green)" stroke-width="1.8"/><circle cx="11" cy="12" r="2.8" stroke="var(--green)" stroke-width="1.8"/></svg>
+        </div>
+        <h3 style="font-size:1.35rem;font-weight:800;margin-bottom:9px;letter-spacing:-.01em">Sales Outreach Automation</h3>
+        <p style="font-size:.875rem;color:var(--muted);line-height:1.75">Personalized multi-channel sequences written and sent by AI вЂ” at scale, without feeling like spam.</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:18px">
+          <span class="svc-tag" style="background:rgba(0,255,136,.07);color:var(--green);border:1px solid rgba(0,255,136,.15)">Instantly</span>
+          <span class="svc-tag" style="background:rgba(0,255,136,.07);color:var(--green);border:1px solid rgba(0,255,136,.15)">Lemlist</span>
+          <span class="svc-tag" style="background:rgba(0,255,136,.07);color:var(--green);border:1px solid rgba(0,255,136,.15)">LinkedIn</span>
+        </div>
+      </div>
+
+      <!-- 5 -->
+      <div class="svc-card glass reveal d2">
+        <div class="svc-icon" style="background:rgba(139,92,246,.1)">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M11 2v3M11 17v3M4.22 4.22l2.12 2.12M15.66 15.66l2.12 2.12M2 11h3M17 11h3M4.22 17.78l2.12-2.12M15.66 6.34l2.12-2.12" stroke="var(--purple)" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+        <h3 style="font-size:1.35rem;font-weight:800;margin-bottom:9px;letter-spacing:-.01em">Workflow &amp; API Integration</h3>
+        <p style="font-size:.875rem;color:var(--muted);line-height:1.75">Connect any apps, trigger logic, and pass data between tools automatically вЂ” no dev team required.</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:18px">
+          <span class="svc-tag" style="background:rgba(139,92,246,.07);color:var(--purple);border:1px solid rgba(139,92,246,.2)">Make</span>
+          <span class="svc-tag" style="background:rgba(139,92,246,.07);color:var(--purple);border:1px solid rgba(139,92,246,.2)">Zapier</span>
+          <span class="svc-tag" style="background:rgba(139,92,246,.07);color:var(--purple);border:1px solid rgba(139,92,246,.2)">n8n</span>
+        </div>
+      </div>
+
+      <!-- 6: CTA card -->
+      <div class="svc-card reveal d3" style="background:linear-gradient(135deg,rgba(0,255,136,.08),rgba(139,92,246,.06));border:1px solid rgba(0,255,136,.22);display:flex;flex-direction:column;justify-content:space-between">
+        <div>
+          <div class="svc-icon" style="background:rgba(0,255,136,.14)">
+            <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M12 2L2 12h7.5v8L20 10h-7.5L12 2Z" stroke="var(--green)" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          </div>
+          <h3 style="font-size:1.35rem;font-weight:800;margin-bottom:9px;letter-spacing:-.01em">Custom AI Solution</h3>
+          <p style="font-size:.875rem;color:var(--muted);line-height:1.75">Unique process? We architect bespoke AI systems built exactly around your business logic.</p>
+        </div>
+        <a href="#" class="btn-primary" style="margin-top:22px;width:100%">Discuss your use case в†’</a>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ
+     HOW IT WORKS
+в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ -->
+<section id="process" style="padding:100px 0;background:rgba(0,0,0,.25)">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:72px">
+      <p class="sec-label reveal">The process</p>
+      <h2 class="reveal d1" style="font-size:clamp(3rem,6vw,5.5rem);font-weight:900;letter-spacing:-.01em;line-height:1.1;margin-top:14px">
+        From call to fully <span style="color:var(--green)">automated</span><br>in just weeks.
+      </h2>
+    </div>
+
+    <div class="steps-grid">
+
+      <div class="reveal" style="text-align:center">
+        <div class="step-num-ring" style="background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.25);color:var(--green)">1</div>
+        <h3 style="font-size:1.5rem;font-weight:800;margin-bottom:11px">Discovery Call</h3>
+        <p style="font-size:.875rem;color:var(--muted);line-height:1.75;max-width:300px;margin:0 auto">We map your workflows, find the highest-ROI automation opportunities, and build a roadmap вЂ” in one session.</p>
+      </div>
+
+      <div class="reveal d1" style="text-align:center">
+        <div class="step-num-ring" style="background:rgba(139,92,246,.1);border:1px solid rgba(139,92,246,.25);color:var(--purple)">2</div>
+        <h3 style="font-size:1.5rem;font-weight:800;margin-bottom:11px">Build &amp; Deploy</h3>
+        <p style="font-size:.875rem;color:var(--muted);line-height:1.75;max-width:300px;margin:0 auto">Our team builds, tests, and deploys your AI automation вЂ” fully integrated with your existing stack, zero disruption.</p>
+      </div>
+
+      <div class="reveal d2" style="text-align:center">
+        <div class="step-num-ring" style="background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.25);color:var(--blue)">3</div>
+        <h3 style="font-size:1.5rem;font-weight:800;margin-bottom:11px">Monitor &amp; Scale</h3>
+        <p style="font-size:.875rem;color:var(--muted);line-height:1.75;max-width:300px;margin:0 auto">We monitor, fine-tune, and scale your systems continuously. You focus on growth вЂ” we keep the engine running.</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ
+     STATS
+в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ -->
+<section id="results" style="padding:100px 0">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:64px">
+      <p class="sec-label reveal">By the numbers</p>
+      <h2 class="reveal d1" style="font-size:clamp(3rem,6vw,5.5rem);font-weight:900;letter-spacing:-.01em;line-height:1.1;margin-top:14px">
+        Results our clients <span style="color:var(--green)">actually see.</span>
+      </h2>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card glass reveal">
+        <div class="stat-val" data-target="10000" data-suffix="+">0</div>
+        <div class="stat-lbl">Hours saved per client per year</div>
+      </div>
+      <div class="stat-card glass reveal d1">
+        <div class="stat-val" data-target="340" data-suffix="%">0</div>
+        <div class="stat-lbl">Average ROI within 6 months</div>
+      </div>
+      <div class="stat-card glass reveal d2">
+        <div class="stat-val" data-target="143" data-suffix="+">0</div>
+        <div class="stat-lbl">Businesses automated</div>
+      </div>
+      <div class="stat-card glass reveal d3">
+        <div class="stat-val" data-target="99" data-suffix="%">0</div>
+        <div class="stat-lbl">Uptime guarantee</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ
+     TESTIMONIALS
+в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ -->
+<section style="padding:100px 0;background:rgba(0,0,0,.25)">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:64px">
+      <p class="sec-label reveal">Client stories</p>
+      <h2 class="reveal d1" style="font-size:clamp(3rem,6vw,5.5rem);font-weight:900;letter-spacing:-.01em;line-height:1.1;margin-top:14px">
+        Don't take our word for it.
+      </h2>
+    </div>
+    <div class="testi-grid">
+
+      <div class="testi-card glass reveal">
+        <div style="color:#F59E0B;font-size:.8rem;margin-bottom:16px;letter-spacing:2px">в…в…в…в…в…</div>
+        <p class="testi-quote">"AutoFlow AI replaced 3 full-time data entry roles. Those same people now focus on strategy and client relationships. We haven't looked back."</p>
+        <div style="display:flex;align-items:center;gap:12px">
+          <img src="https://placehold.co/40x40/0f2018/00FF88?text=SM" style="width:40px;height:40px;border-radius:50%" alt="">
+          <div>
+            <div style="font-weight:700;font-size:.9rem;font-family:'Barlow Condensed',sans-serif">Sarah Mitchell</div>
+            <div style="font-size:.78rem;color:var(--muted)">COO, GrowScale</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="testi-card glass reveal d1" style="border-color:rgba(139,92,246,.18)">
+        <div style="color:#F59E0B;font-size:.8rem;margin-bottom:16px;letter-spacing:2px">в…в…в…в…в…</div>
+        <p class="testi-quote">"Our lead response time went from 4 hours to 47 seconds. Booked meetings tripled in the first month. The ROI was immediate and undeniable."</p>
+        <div style="display:flex;align-items:center;gap:12px">
+          <img src="https://placehold.co/40x40/1a1030/8B5CF6?text=JK" style="width:40px;height:40px;border-radius:50%" alt="">
+          <div>
+            <div style="font-weight:700;font-size:.9rem;font-family:'Barlow Condensed',sans-serif">James Keller</div>
+            <div style="font-size:.78rem;color:var(--muted)">Founder, NovaDev</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="testi-card glass reveal d2">
+        <div style="color:#F59E0B;font-size:.8rem;margin-bottom:16px;letter-spacing:2px">в…в…в…в…в…</div>
+        <p class="testi-quote">"I was skeptical at first. Four months in, we're processing 5Г— the orders with the same headcount. It's genuinely changed how we operate."</p>
+        <div style="display:flex;align-items:center;gap:12px">
+          <img src="https://placehold.co/40x40/0a1a24/38BDF8?text=AP" style="width:40px;height:40px;border-radius:50%" alt="">
+          <div>
+            <div style="font-weight:700;font-size:.9rem;font-family:'Barlow Condensed',sans-serif">Aisha Patel</div>
+            <div style="font-size:.78rem;color:var(--muted)">CEO, Meridian Commerce</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ
+     PRICING
+в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ -->
+<section id="pricing" style="padding:100px 0">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:64px">
+      <p class="sec-label reveal">Pricing</p>
+      <h2 class="reveal d1" style="font-size:clamp(3rem,6vw,5.5rem);font-weight:900;letter-spacing:-.01em;line-height:1.1;margin-top:14px">
+        Simple, transparent <span style="color:var(--green)">pricing.</span>
+      </h2>
+      <p class="reveal d2" style="font-size:.95rem;color:var(--muted);margin-top:14px">No setup fees. No lock-in. Cancel anytime.</p>
+    </div>
+
+    <div class="pricing-grid">
+
+      <!-- Starter -->
+      <div class="price-card glass reveal">
+        <p class="sec-label" style="margin-bottom:12px">Starter</p>
+        <div style="display:flex;align-items:flex-end;gap:6px;margin-bottom:8px">
+          <span class="price-amount">$1,500</span>
+          <span style="font-size:.875rem;color:var(--muted);margin-bottom:6px">/month</span>
+        </div>
+        <p style="font-size:.875rem;color:var(--muted);line-height:1.65;margin-bottom:28px">For solopreneurs &amp; small teams getting started with automation.</p>
+        <div style="margin-bottom:30px">
+          <div class="check-row"><div class="check-icon"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5l2 2 4-4" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round"/></svg></div><span style="font-size:.875rem">2 automation workflows</span></div>
+          <div class="check-row"><div class="check-icon"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5l2 2 4-4" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round"/></svg></div><span style="font-size:.875rem">5,000 tasks / month</span></div>
+          <div class="check-row"><div class="check-icon"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5l2 2 4-4" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round"/></svg></div><span style="font-size:.875rem">Email &amp; chat support</span></div>
+          <div class="check-row"><div class="check-icon"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5l2 2 4-4" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round"/></svg></div><span style="font-size:.875rem">Standard integrations</span></div>
+        </div>
+        <a href="#" class="btn-outline" style="width:100%">Get started</a>
+      </div>
+
+      <!-- Growth (featured) -->
+      <div class="price-card price-featured reveal d1" style="border:1px solid transparent">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px">
+          <p class="sec-label">Growth</p>
+          <span style="font-size:.68rem;padding:4px 10px;border-radius:100px;background:rgba(0,255,136,.14);color:var(--green);border:1px solid rgba(0,255,136,.25);font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:.06em">MOST POPULAR</span>
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:6px;margin-bottom:8px">
+          <span class="price-amount">$3,500</span>
+          <span style="font-size:.875rem;color:var(--muted);margin-bottom:6px">/month</span>
+        </div>
+        <p style="font-size:.875rem;color:var(--muted);line-height:1.65;margin-bottom:28px">For growing businesses automating multiple workflows at scale.</p>
+        <div style="margin-bottom:30px">
+          <div class="check-row"><div class="check-icon"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5l2 2 4-4" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round"/></svg></div><span style="font-size:.875rem">8 automation workflows</span></div>
+          <div class="check-row"><div class="check-icon"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5l2 2 4-4" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round"/></svg></div><span style="font-size:.875rem">50,000 tasks / month</span></div>
+          <div class="check-row"><div class="check-icon"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5l2 2 4-4" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round"/></svg></div><span style="font-size:.875rem">Priority Slack support</span></div>
+          <div class="check-row"><div class="check-icon"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5l2 2 4-4" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round"/></svg></div><span style="font-size:.875rem">Advanced AI agents</span></div>
+          <div class="check-row"><div class="check-icon"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5l2 2 4-4" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round"/></svg></div><span style="font-size:.875rem">Monthly strategy call</span></div>
+        </div>
+        <a href="#" class="btn-primary" style="width:100%">Get started в†’</a>
+      </div>
+
+      <!-- Enterprise -->
+      <div class="price-card glass reveal d2">
+        <p class="sec-label" style="color:var(--purple);margin-bottom:12px">Enterprise</p>
+        <div style="margin-bottom:8px">
+          <span class="price-amount">Custom</span>
+        </div>
+        <p style="font-size:.875rem;color:var(--muted);line-height:1.65;margin-bottom:28px">For enterprises needing bespoke AI systems, dedicated engineers, and SLAs.</p>
+        <div style="margin-bottom:30px">
+          <div class="check-row"><div class="check-icon pur"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5l2 2 4-4" stroke="var(--purple)" stroke-width="1.5" stroke-linecap="round"/></svg></div><span style="font-size:.875rem">Unlimited workflows</span></div>
+          <div class="check-row"><div class="check-icon pur"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5l2 2 4-4" stroke="var(--purple)" stroke-width="1.5" stroke-linecap="round"/></svg></div><span style="font-size:.875rem">Unlimited tasks</span></div>
+          <div class="check-row"><div class="check-icon pur"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5l2 2 4-4" stroke="var(--purple)" stroke-width="1.5" stroke-linecap="round"/></svg></div><span style="font-size:.875rem">Dedicated AI engineer</span></div>
+          <div class="check-row"><div class="check-icon pur"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5l2 2 4-4" stroke="var(--purple)" stroke-width="1.5" stroke-linecap="round"/></svg></div><span style="font-size:.875rem">99.9% uptime SLA</span></div>
+          <div class="check-row"><div class="check-icon pur"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5l2 2 4-4" stroke="var(--purple)" stroke-width="1.5" stroke-linecap="round"/></svg></div><span style="font-size:.875rem">On-premise deployment</span></div>
+        </div>
+        <a href="#" class="btn-outline" style="width:100%">Contact sales</a>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ
+     FINAL CTA
+в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ -->
+<section class="cta-section">
+  <div class="container" style="text-align:center">
+    <div class="badge reveal" style="display:inline-flex;margin-bottom:32px">
+      <span class="badge-dot"></span>
+      Only 7 spots left this month
+    </div>
+    <h2 class="reveal d1" style="font-size:clamp(3rem,6vw,5.5rem);font-weight:900;letter-spacing:-.01em;line-height:1.05;margin-bottom:22px">
+      While you're reading this,<br>your competitors are<br><span style="color:var(--green)">already automating.</span>
+    </h2>
+    <p class="reveal d2" style="font-size:1.05rem;color:var(--muted);max-width:480px;margin:0 auto 36px;line-height:1.75">
+      Book a free 30-min strategy call. We'll identify your top 3 automation wins and show you the exact ROI вЂ” zero commitment.
+    </p>
+    <div class="reveal d3" style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">
+      <a href="#" class="btn-primary" style="padding:16px 36px;font-size:1rem">Book your free strategy call в†’</a>
+      <a href="#" class="btn-outline" style="padding:15px 36px;font-size:1rem">See case studies</a>
+    </div>
+  </div>
+</section>
+
+<!-- в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ
+     FOOTER
+в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+
+      <div>
+        <div class="nav-logo" style="margin-bottom:16px">
+          <div class="logo-mark" style="width:28px;height:28px;border-radius:7px">
+            <svg width="14" height="14" viewBox="0 0 17 17" fill="none"><path d="M2.5 8.5L6.5 12.5L14.5 4.5" stroke="#050A0E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <span class="logo-text" style="font-size:.95rem">AutoFlow<span> AI</span></span>
+        </div>
+        <p style="font-size:.875rem;color:var(--muted);line-height:1.75;max-width:260px">We build AI automation systems that help businesses scale without scaling their headcount.</p>
+      </div>
+
+      <div>
+        <p class="footer-heading">Services</p>
+        <a href="#">Lead Generation</a>
+        <a href="#">AI Customer Support</a>
+        <a href="#">Document Processing</a>
+        <a href="#">Sales Automation</a>
+        <a href="#">Workflow Integration</a>
+      </div>
+
+      <div>
+        <p class="footer-heading">Company</p>
+        <a href="#">About us</a>
+        <a href="#">Case studies</a>
+        <a href="#">Blog</a>
+        <a href="#">Careers</a>
+        <a href="#">Contact</a>
+      </div>
+
+      <div>
+        <p class="footer-heading">Stay sharp</p>
+        <p style="font-size:.875rem;color:var(--muted);margin-bottom:14px;line-height:1.6">AI automation insights, weekly. No fluff.</p>
+        <div class="newsletter-row">
+          <input type="email" placeholder="your@email.com" class="newsletter-input">
+          <button class="btn-primary" style="padding:10px 16px">в†’</button>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="footer-bottom">
+      <p style="font-size:.78rem;color:var(--muted)">В© 2025 AutoFlow AI. All rights reserved.</p>
+      <div class="footer-links">
+        <a href="#">Privacy</a>
+        <a href="#">Terms</a>
+        <a href="#">Twitter / X</a>
+        <a href="#">LinkedIn</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ
+     SCRIPTS
+в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ -->
+<script>
+  // Nav scroll
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => nav.classList.toggle('stuck', scrollY > 20), { passive: true });
+
+  // Typing animation
+  const words = ['run itself.', 'scale you.', 'close deals.', 'respond 24/7.', 'do the work.'];
+  let wi = 0, ci = 0, del = false;
+  const el = document.getElementById('typed-word');
+  function type() {
+    const w = words[wi];
+    if (!del) {
+      el.textContent = w.slice(0, ++ci);
+      if (ci === w.length) { del = true; setTimeout(type, 1800); return; }
+    } else {
+      el.textContent = w.slice(0, --ci);
+      if (ci === 0) { del = false; wi = (wi + 1) % words.length; }
+    }
+    setTimeout(type, del ? 55 : 95);
+  }
+  type();
+
+  // Scroll reveal
+  const revealEls = document.querySelectorAll('.reveal');
+  const revealObs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('on'); });
+  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+  revealEls.forEach(el => revealObs.observe(el));
+
+  // Counter animation
+  const counters = document.querySelectorAll('[data-target]');
+  const countObs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const el = e.target;
+      const target = +el.dataset.target;
+      const suffix = el.dataset.suffix || '';
+      const dur = 1800;
+      const start = performance.now();
+      function update(now) {
+        const p = Math.min((now - start) / dur, 1);
+        const ease = 1 - Math.pow(1 - p, 3);
+        el.textContent = Math.round(ease * target).toLocaleString('en-US') + suffix;
+        if (p < 1) requestAnimationFrame(update);
+      }
+      requestAnimationFrame(update);
+      countObs.unobserve(el);
+    });
+  }, { threshold: 0.5 });
+  counters.forEach(el => countObs.observe(el));
+
+  // Service card mouse gradient
+  document.querySelectorAll('.svc-card').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
+      card.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
+    });
+  });
+</script>
+
+</body>
+</html>
